@@ -4,7 +4,7 @@ import test from "node:test";
 import { parseOrderCsv } from "../lib/orders";
 import { shopeeRedirect } from "../lib/redirect";
 import { createLocalStore } from "../lib/store/local";
-import { parseProductInput } from "../lib/validate";
+import { parseCredentials, parseProductInput } from "../lib/validate";
 import { phnomPenhWeekStart } from "../lib/week";
 
 const shopee = "https://shopee.com.kh/ceramic-kettle";
@@ -24,6 +24,12 @@ async function seller(dbStore: ReturnType<typeof store>, email: string, name: st
 test("monday week start is Phnom Penh local midnight", () => {
   const start = phnomPenhWeekStart(new Date("2026-11-29T13:00:00.000Z"));
   assert.equal(start.toISOString(), "2026-11-22T17:00:00.000Z");
+});
+
+test("login accepts an empty name", () => {
+  const parsed = parseCredentials({ email: "malis@shop.test", password: "test-password-123", displayName: "" });
+  assert.equal(parsed.displayName, undefined);
+  assert.equal(parsed.email, "malis@shop.test");
 });
 
 test("product input ignores a caller-supplied seller id", () => {

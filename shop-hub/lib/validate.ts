@@ -130,10 +130,11 @@ export function parseCredentials(body: unknown): { email: string; password: stri
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Email is invalid");
   const password = requiredString(record.password, "Password", 200);
   if (password.length < 8) throw new HttpError(400, "Password must be at least 8 characters");
+  const rawName = record.displayName ?? record.display_name;
   const displayName =
-    record.displayName == null && record.display_name == null
+    rawName == null || (typeof rawName === "string" && rawName.trim() === "")
       ? undefined
-      : requiredString(record.displayName ?? record.display_name, "Name", 80);
+      : requiredString(rawName, "Name", 80);
   return { email, password, displayName };
 }
 

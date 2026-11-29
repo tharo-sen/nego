@@ -15,9 +15,9 @@ export function AuthForm() {
     setPending(true);
     const form = new FormData(event.currentTarget);
     const body = {
-      displayName: String(form.get("name") ?? ""),
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
+      ...(mode === "signup" ? { displayName: String(form.get("name") ?? "") } : {}),
     };
     const response = await fetch(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", {
       method: "POST",
@@ -31,7 +31,7 @@ export function AuthForm() {
       return;
     }
     if (data.status === "confirm_email") {
-      setNotice(`Check ${data.email} and open the confirmation link on this site.`);
+      setNotice(`Check ${data.email} and confirm it. Then sign in here.`);
       return;
     }
     window.location.assign("/seller");

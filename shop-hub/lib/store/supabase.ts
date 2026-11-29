@@ -151,7 +151,11 @@ export function createSupabaseStore(options: { url: string; anonKey: string; fet
   return {
     mode: "supabase",
     async signUp(input) {
-      const data = await request("/auth/v1/signup", {
+      const origin = process.env.SHOP_HUB_ORIGIN?.trim().replace(/\/$/, "");
+      const path = origin
+        ? `/auth/v1/signup?redirect_to=${encodeURIComponent(`${origin}/auth/callback`)}`
+        : "/auth/v1/signup";
+      const data = await request(path, {
         method: "POST",
         body: { email: input.email, password: input.password, data: { display_name: input.displayName } },
       });
@@ -312,10 +316,13 @@ export function createSupabaseStore(options: { url: string; anonKey: string; fet
       const campaign = listed[0];
       const product = campaign ? embed<Record<string, unknown>>(campaign.products) : null;
       if (!campaign || !product || product.published !== true) return null;
-      const inserted = await table("clicks", anonKey, {
+      const clickId = crypto.randomUUID();
+      await request("/rest/v1/clicks", {
         method: "POST",
-        prefer: "return=representation",
+        token: anonKey,
+        prefer: "return=minimal",
         body: {
+          id: clickId,
           campaign_id: campaign.id,
           seller_id: campaign.seller_id,
           creator_name: campaign.creator_name,
@@ -323,11 +330,9 @@ export function createSupabaseStore(options: { url: string; anonKey: string; fet
           user_agent: meta.userAgent?.slice(0, 300) ?? null,
         },
       });
-      const click = inserted[0];
-      if (!click) throw new HttpError(502, "Click was not saved");
       const result: ClickResult = {
-        clickId: String(click.id),
-        redirectUrl: shopeeRedirect(String(product.shopee_url), String(click.id)),
+        clickId,
+        redirectUrl: shopeeRedirect(String(product.shopee_url), clickId),
         campaignCode: String(campaign.code),
         creatorName: String(campaign.creator_name),
         creatorVideoUrl: String(campaign.creator_video_url),

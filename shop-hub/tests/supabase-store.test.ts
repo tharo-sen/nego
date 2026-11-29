@@ -55,7 +55,7 @@ test("seller mutations use the seller token and a shopper click uses the anon ke
       }]);
     }
     if (url.endsWith("/rest/v1/clicks") && init?.method === "POST") {
-      return json([{ id: "44444444-4444-4444-8444-444444444444" }]);
+      return new Response(null, { status: 201 });
     }
     return json([]);
   };
@@ -90,10 +90,35 @@ test("seller mutations use the seller token and a shopper click uses the anon ke
   const clickCall = calls.find((call) => call.url.endsWith("/rest/v1/clicks"));
   assert.equal(clickCall?.authorization, "Bearer anon-key");
   assert.equal((clickCall?.body as { creator_name: string }).creator_name, "Dara Meas");
+  assert.equal((clickCall?.body as { id: string }).id, click?.clickId);
   assert.equal(calls.some((call) => call.url.includes("verified_orders")), false);
 });
 
 test("the supabase client never reads the service role key", () => {
   const source = readFileSync(new URL("../lib/store/supabase.ts", import.meta.url), "utf8");
   assert.equal(source.includes("SERVICE_ROLE"), false);
+});
+
+test("signup asks the confirmation link to return to this site", async () => {
+  const previous = process.env.SHOP_HUB_ORIGIN;
+  process.env.SHOP_HUB_ORIGIN = "http://127.0.0.1:3010";
+  const calls: string[] = [];
+  try {
+    const hub = createSupabaseStore({
+      url: "https://example.supabase.co",
+      anonKey: "anon-key",
+      fetchImpl: async (input) => {
+        calls.push(String(input));
+        return json({ id: seller.id, email: seller.email, confirmation_sent_at: "2026-11-29T00:00:00Z" });
+      },
+    });
+    const result = await hub.signUp({ email: seller.email, password: "test-password-123", displayName: "Malis" });
+    assert.equal(result.status, "confirm_email");
+  } finally {
+    if (previous === undefined) delete process.env.SHOP_HUB_ORIGIN;
+    else process.env.SHOP_HUB_ORIGIN = previous;
+  }
+  const target = new URL(calls[0]);
+  assert.equal(target.pathname, "/auth/v1/signup");
+  assert.equal(target.searchParams.get("redirect_to"), "http://127.0.0.1:3010/auth/callback");
 });

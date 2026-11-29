@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const sql = readFileSync(new URL("../supabase/migrations/001_shop_hub.sql", import.meta.url), "utf8");
+const revokeTrigger = readFileSync(new URL("../supabase/migrations/002_revoke_handle_new_user_execute.sql", import.meta.url), "utf8");
 
 function policy(name: string): string {
   const match = sql.match(new RegExp(`create policy ${name}[\\s\\S]*?;`));
@@ -53,4 +54,8 @@ test("the week view ranks creator videos and is read only", () => {
   assert.match(sql, /grant select on public\.creator_video_week_report to authenticated/);
   assert.match(sql, /revoke all on public\.creator_video_week_report from public, anon/);
   assert.doesNotMatch(sql, /create policy anon_select_week/);
+});
+
+test("the signup trigger cannot be called through the API", () => {
+  assert.match(revokeTrigger, /revoke execute on function public\.handle_new_user\(\) from public, anon, authenticated/);
 });

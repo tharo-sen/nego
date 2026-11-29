@@ -28,7 +28,7 @@ The desk shows clicks and verified orders in separate columns. The week panel an
 
 ## Supabase
 
-Run `supabase/migrations/001_shop_hub.sql` in the Supabase SQL editor before signing up. It creates the tables, row level security, and the read-only view `public.creator_video_week_report`.
+Run `supabase/migrations/001_shop_hub.sql`, then `002_revoke_handle_new_user_execute.sql`, in the Supabase SQL editor before signing up. `001` creates the tables, row level security, and the read-only view `public.creator_video_week_report`. `002` revokes direct execution of the signup trigger so it cannot be called through the API.
 
 Row level security:
 
@@ -51,14 +51,14 @@ Do not paste secret values into chat. Put them in `shop-hub/.env.local` for a lo
 | `SHOPEE_AFFILIATE_ID` | The affiliate id from the Shopee affiliate program | Server env. Sent as `affiliate_id` on the Buy redirect. Clicks still record if it is empty. |
 | `SHOP_HUB_ORIGIN` | The public origin, such as `https://your-host` | Server env when the site is served over HTTPS, so the session cookie is marked Secure. |
 
-Supabase dashboard → Authentication → Providers: turn **Email** on (email and password).
+Supabase dashboard → Authentication → Sign In / Providers → Email: leave **Email** on. **Confirm email** is on by default. Leave it on so a new seller confirms the address, then signs in. The live project has Confirm email off so a test account could be created without the built-in mailer's limit of 2 emails per hour. Turn Confirm email back on before real sellers join.
 
-Supabase dashboard → Authentication → URL configuration:
+Supabase dashboard → Authentication → URL Configuration. The project still uses the dashboard default Site URL `http://localhost:3000`. Change it before a confirmation link can return to Shop Hub:
 
-- Site URL: the origin shoppers and sellers use (`http://localhost:3010` locally, or the deployed origin).
-- Additional redirect URLs: `{origin}/auth/callback` for each origin, including `http://localhost:3010/auth/callback`.
+- Site URL: the origin sellers open (`http://127.0.0.1:3010` or `http://localhost:3010` locally, or the deployed origin).
+- Redirect URLs: `{origin}/auth/callback` for each origin, including `http://127.0.0.1:3010/auth/callback` and `http://localhost:3010/auth/callback`.
 
-If "Confirm email" is on, the confirmation link must land on `/auth/callback`. The seller can publish only after that session exists.
+Set `SHOP_HUB_ORIGIN` to that same origin. Signup then asks Supabase to send the confirmation link to `{origin}/auth/callback`. Until that URL is on the allow list, Supabase ignores it and sends the session to `http://localhost:3000`. The account is still confirmed, and the seller signs in on Shop Hub with the same password. When the link does land on this origin, the app stores the session from the URL hash.
 
 The Buy redirect is the product URL plus `sub_id=<click id>` and, when set, `affiliate_id=<SHOPEE_AFFILIATE_ID>`. The order CSV `sub_id` column must be that click id. If a Shopee market uses different parameter names, say so before changing them.
 
@@ -66,4 +66,6 @@ The Buy redirect is the product URL plus `sub_id=<click id>` and, when set, `aff
 
 `npm test` checks ownership, published-only reads, click versus order, the Phnom Penh week ranking, the SQL policies, and that Supabase calls use the seller's token for mutations and the anon key for a shopper click.
 
-With the app running, `node tests/browser-two-session.mjs` opens two browsers: a seller creates a campaign, a logged-out shopper taps Buy, and a second seller cannot see the first seller's data.
+With the app running, `node tests/browser-two-session.mjs` opens two browsers against the local database: a seller creates a campaign, a logged-out shopper taps Buy, and a second seller cannot see the first seller's data.
+
+`node tests/live-supabase.mjs` runs that journey against a configured Supabase project. It reads `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `LIVE_SELLER_A_EMAIL`, and `LIVE_SELLER_A_PASSWORD` from the environment. Do not commit those values.
