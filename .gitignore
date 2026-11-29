@@ -1,4 +1,5 @@
 node_modules/
+shop-hub/data/
 .next/
 out/
 build/

@@ -1,0 +1,24 @@
+{
+  "name": "slidelabs-shop-hub",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "build": "next build",
+    "start": "next start --port 3010",
+    "test": "tsx --test tests/store.test.ts tests/policies.test.ts tests/supabase-store.test.ts"
+  },
+  "dependencies": {
+    "next": "^15.4.5",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "playwright-core": "^1.55.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.7.0"
+  }
+}
